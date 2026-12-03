@@ -2305,6 +2305,147 @@ adminManualVisit = function() {
     }
   });
 };
+function getLastVisitMapByPhone() {
+  var map = {};
+  (state.visits || []).forEach(function(v) {
+    if (v.status !== 'visited' || !v.phone || !v.date) return;
+    var dStr = String(v.date).trim();
+    var tStr = String(v.time || '00:00').trim();
+    var stamp = dStr + ' ' + tStr;
+    if (!map[v.phone] || stamp > map[v.phone]) {
+      map[v.phone] = stamp;
+    }
+  });
+  return map;
+}
+
+function sortClientsByRecentActivity(clientsArr) {
+  var lastMap = getLastVisitMapByPhone();
+  return clientsArr.slice().sort(function(a, b) {
+    var la = lastMap[a.phone] || '';
+    var lb = lastMap[b.phone] || '';
+    if (la !== lb) {
+      if (!la) return 1;
+      if (!lb) return -1;
+      return lb.localeCompare(la);
+    }
+    return normStr(a.name).localeCompare(normStr(b.name));
+  });
+}
+
+filterAdminClients = function(keepOpen) {
+  var q = normStr(document.getElementById('admClientSearch').value);
+  var dd = document.getElementById('admClientDropdown');
+  var lastMap = getLastVisitMapByPhone();
+  dd.innerHTML = '';
+
+  var list = sortClientsByRecentActivity((state.clients || []).filter(function(c) {
+    if (c.role !== 'client') return false;
+    return !q || normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
+  }));
+
+  if (!list.length) {
+    var emp = el('div', 'excel-opt', 'Ничего не найдено'); emp.style.color = 'var(--m)';
+    dd.appendChild(emp);
+  } else {
+    list.forEach(function(c) {
+      var row = el('div', 'excel-opt');
+      var left = el('div'); left.style.display = 'flex'; left.style.alignItems = 'center'; left.style.gap = '8px';
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'excel-chk';
+      chk.checked = !!pickedClientsMap[c.phone];
+      chk.onchange = function() {
+        if (chk.checked) pickedClientsMap[c.phone] = true;
+        else delete pickedClientsMap[c.phone];
+        updatePickedCounter();
+      };
+      var balTxt = c.balance === 999 ? 'Безлимит' : ('ост: ' + c.balance);
+      var lastDate = lastMap[c.phone] ? (' • был(а): ' + fmtDate(lastMap[c.phone].split(' ').at(0))) : ' • нет визитов';
+      var lbl = el('span', '', c.name + ' (+' + c.phone + ') — ' + balTxt + lastDate);
+      left.appendChild(chk); left.appendChild(lbl);
+
+      var cardBtn = el('button', 'btn-o btn-sm', '👤');
+      cardBtn.type = 'button'; cardBtn.style.padding = '4px 8px'; cardBtn.title = 'Карточка ученика';
+      cardBtn.onclick = function(e) { e.stopPropagation(); openClientQuickModal(c.phone); };
+
+      row.onclick = function(e) {
+        if (e.target === chk || e.target === cardBtn) return;
+        chk.checked = !chk.checked;
+        chk.onchange();
+      };
+      row.appendChild(left); row.appendChild(cardBtn);
+      dd.appendChild(row);
+    });
+  }
+  if (keepOpen) dd.classList.remove('hidden');
+  updatePickedCounter();
+};
+
+filterSchoolClients = function() {
+  var q = normStr(document.getElementById('admSchoolClientSearch').value);
+  var iSel = document.getElementById('admInspectSelect');
+  var debtBox = document.getElementById('admDebtListBox');
+  var lastMap = getLastVisitMapByPhone();
+  var prev = iSel.value;
+  iSel.innerHTML = '';
+
+  var allClients = sortClientsByRecentActivity((state.clients || []).filter(function(c) {
+    if (c.role !== 'client') return false;
+    if (typeof schoolClientFilterMode !== 'undefined' && schoolClientFilterMode === 'debt' && typeof isClientDebtOrExpiring === 'function' && !isClientDebtOrExpiring(c)) return false;
+    return !q || normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
+  }));
+
+  allClients.forEach(function(c) {
+    var tag = Number(c.balance || 0) <= 0 ? ' ⚠️' : '';
+    var lastHint = lastMap[c.phone] ? (' [визит: ' + fmtDate(lastMap[c.phone].split(' ').at(0)) + ']') : ' [не был]';
+    addOpt(iSel, c.phone, c.name + ' (+' + c.phone + ')' + lastHint + tag);
+  });
+  if (prev && allClients.some(function(x) { return x.phone === prev; })) iSel.value = prev;
+
+  if (debtBox) {
+    debtBox.innerHTML = '';
+    if (typeof schoolClientFilterMode !== 'undefined' && schoolClientFilterMode === 'debt') {
+      debtBox.classList.remove('hidden');
+      if (!allClients.length) {
+        debtBox.appendChild(el('div', 'hint', 'Отлично! Учеников с долгами или истекающим сроком сейчас нет.'));
+      } else {
+        var listWrap = el('div', 'debt-chip-list');
+        allClients.forEach(function(c) {
+          var row = el('div', 'debt-row');
+          var info = el('div');
+          info.appendChild(makeClientLink(c.name, c.phone));
+          var stTxt = Number(c.balance || 0) <= 0
+            ? (' • Остаток: ' + c.balance + ' зан.')
+            : (' • Истекает: ' + fmtDate(c.expireDate));
+          var sub = el('div', '', '+' + c.phone + stTxt);
+          sub.style.fontSize = '13px'; sub.style.color = '#991b1b';
+          info.appendChild(sub);
+
+          var btns = el('div', 'row');
+          var bCopy = el('button', 'btn-w btn-sm', '📲 Напомнить');
+          bCopy.type = 'button';
+          bCopy.onclick = function() { if (typeof copyReminderText === 'function') copyReminderText(c); };
+          btns.appendChild(bCopy);
+
+          if (c.vk && c.vk.indexOf('http') === 0) {
+            var aVk = el('a', '', 'ВК');
+            aVk.href = c.vk; aVk.target = '_blank';
+            aVk.style.cssText = 'background:#2563eb;color:#fff;padding:8px 11px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;';
+            btns.appendChild(aVk);
+          }
+
+          row.appendChild(info);
+          row.appendChild(btns);
+          listWrap.appendChild(row);
+        });
+        debtBox.appendChild(listWrap);
+      }
+    } else {
+      debtBox.classList.add('hidden');
+    }
+  }
+
+  inspectClient();
+};
 </script>
 </body>
 </html>
