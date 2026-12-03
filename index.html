@@ -88,7 +88,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 </head>
 <body>
 <header>
-  <div><strong style="font-size:19px;">Студия Танцев</strong><div id="hdrSub" style="font-size:13px;opacity:.9;">Красное Село • Кировский завод</div></div>
+  <div><strong style="font-size:19px;">Студия Танцев</strong><div id="hdrSub" style="font-size:13px;opacity:.9;">Колпино • Васильевский остров</div></div>
   <div style="display:flex;align-items:center;gap:6px;">
     <button type="button" id="refreshBtn" class="btn-sm hidden" title="Обновить данные" style="background:rgba(255,255,255,0.2);padding:8px 10px;" onclick="refreshAppData()">🔄</button>
     <button type="button" id="logoutBtn" class="btn-sm hidden" style="background:rgba(255,255,255,0.2);" onclick="doLogout()">Выйти</button>
@@ -171,7 +171,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
   <div id="guestSchedScreen" class="hidden">
     <div class="card">
       <div class="row">
-        <select id="gLoc" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Красное Село">Красное Село</option><option value="Кировский завод">Кировский завод</option></select>
+        <select id="gLoc" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Колпино">Колпино</option><option value="Васильевский остров">Васильевский остров</option></select>
         <select id="gDir" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
         <select id="gTch" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все педагоги</option></select>
       </div>
@@ -189,7 +189,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
     <div id="tabSched">
       <div class="card">
         <div class="row">
-          <select id="fLoc" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Красное Село">Красное Село</option><option value="Кировский завод">Кировский завод</option></select>
+          <select id="fLoc" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Колпино">Колпино</option><option value="Васильевский остров">Васильевский остров</option></select>
           <select id="fDir" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
           <select id="fTch" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все педагоги</option></select>
         </div>
@@ -206,7 +206,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
     <div id="tabInd" class="hidden">
       <div class="card">
         <h3 style="margin-top:0;">Запись на индивидуальное занятие</h3>
-        <select id="indLoc" onchange="savePrefs()"><option value="Красное Село">Локация: Красное Село</option><option value="Кировский завод">Локация: Кировский завод</option></select>
+        <select id="indLoc" onchange="savePrefs()"><option value="Колпино">Локация: Колпино</option><option value="Васильевский остров">Локация: Васильевский остров</option></select>
         <span class="hint">Выберите зал проведения занятия</span>
         <select id="indStyleSel"></select>
         <span class="hint">Выберите танцевальное направление</span>
@@ -326,7 +326,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <select id="sDay"><option value="Пн">Понедельник (Пн)</option><option value="Вт">Вторник (Вт)</option><option value="Ср">Среда (Ср)</option><option value="Чт">Четверг (Чт)</option><option value="Пт">Пятница (Пт)</option><option value="Сб">Суббота (Сб)</option><option value="Вс">Воскресенье (Вс)</option></select>
         <input type="date" id="sDate">
         <input type="time" id="sTime" value="19:00">
-        <select id="sLoc"><option value="Красное Село">Красное Село</option><option value="Кировский завод">Кировский завод</option></select>
+        <select id="sLoc"><option value="Колпино">Колпино</option><option value="Васильевский остров">Васильевский остров</option></select>
         <select id="sDirSelect"></select>
         <select id="sTeacherSelect"></select>
         <div class="row">
@@ -1807,7 +1807,7 @@ function renderAnalytics() {
   var box = document.getElementById('admStatsBox'); box.innerHTML = '';
   var ym = document.getElementById('admReportMonth').value || toYMD(new Date()).slice(0, 7);
   var rev = 0, visCount = 0;
-  var byLoc = { 'Красное Село': 0, 'Кировский завод': 0 }, byDir = {}, byUser = {};
+  var byLoc = { 'Колпино': 0, 'Васильевский остров': 0 }, byDir = {}, byUser = {};
 
   (state.payments || []).forEach(function(p) {
     if (p.status === 'confirmed' && String(p.date || '').indexOf(ym) === 0) rev += Number(p.price || 0);
@@ -1829,8 +1829,8 @@ function renderAnalytics() {
     '<div>Подтвержденная выручка: <strong style="color:var(--s);font-size:18px;">' + rev + ' ₽</strong></div>' +
     '<div>Подтверждено визитов: <strong>' + visCount + '</strong></div>' +
     '<div>Самый активный ученик: <strong>' + topUser + '</strong></div><hr>' +
-    '<div>Красное Село: <strong>' + byLoc['Красное Село'] + ' виз.</strong></div>' +
-    '<div>Кировский завод: <strong>' + byLoc['Кировский завод'] + ' виз.</strong></div>';
+    '<div>Колпино: <strong>' + byLoc['Колпино'] + ' виз.</strong></div>' +
+    '<div>Васильевский остров: <strong>' + byLoc['Васильевский остров'] + ' виз.</strong></div>';
   box.appendChild(c1);
 
   var c2 = el('div', 'card'); c2.appendChild(el('h4', '', 'Популярность направлений')); c2.firstChild.style.marginTop = '0';
