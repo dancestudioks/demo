@@ -2446,6 +2446,85 @@ filterSchoolClients = function() {
 
   inspectClient();
 };
+function getSortedAdminSchedule() {
+  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var now = new Date();
+  var nowMinutes = now.getHours() * 60 + now.getMinutes();
+  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var todayYMD = toYMD(todayStart);
+
+  return (state.schedule || []).map(function(s) {
+    var nearestDate = s.date || '';
+    if (!nearestDate && s.day) {
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(todayStart);
+        d.setDate(todayStart.getDate() + i);
+        if (daysMap[d.getDay()] === s.day) {
+          nearestDate = toYMD(d);
+          break;
+        }
+      }
+    }
+    if (!nearestDate) nearestDate = '9999-12-31';
+
+    var isPastToday = false;
+    if (nearestDate === todayYMD && s.time && String(s.time).indexOf(':') !== -1) {
+      var tp = String(s.time).split(':');
+      var lessonMins = Number(tp[0]) * 60 + Number(tp[1] || 0);
+      if (!isNaN(lessonMins) && lessonMins < nowMinutes) isPastToday = true;
+    }
+
+    var isPastDate = (nearestDate < todayYMD) || isPastToday;
+    return {
+      raw: s,
+      sortDate: nearestDate,
+      isPast: isPastDate,
+      isToday: (nearestDate === todayYMD)
+    };
+  }).sort(function(a, b) {
+    if (a.isPast !== b.isPast) return a.isPast ? 1 : -1;
+    if (a.sortDate !== b.sortDate) return a.sortDate < b.sortDate ? -1 : 1;
+    return String(a.raw.time || '99:99').localeCompare(String(b.raw.time || '99:99'));
+  });
+}
+
+var origRenderAdminSchedSort = renderAdmin;
+renderAdmin = function() {
+  origRenderAdminSchedSort();
+
+  if (admSchedViewMode === 'grid') return;
+  var sBox = document.getElementById('admSchedList');
+  if (!sBox) return;
+
+  sBox.innerHTML = '';
+  var sortedList = getSortedAdminSchedule();
+
+  sortedList.forEach(function(item) {
+    var s = item.raw;
+    var c = el('div', 'card');
+    if (item.isPast) c.style.opacity = '0.68';
+
+    var top = el('div', 'row');
+    var dateLabel = s.date ? fmtDate(s.date) : (item.sortDate !== '9999-12-31' ? fmtDate(item.sortDate) : '');
+    var prefix = (item.isToday && !item.isPast) ? '🔥 СЕГОДНЯ • ' : '';
+    var titleText = prefix + s.day + (dateLabel ? ' ' + dateLabel : '') + ' ' + s.time + ' • ' + s.title;
+    top.appendChild(el('strong', '', titleText));
+
+    var btns = el('div', 'row');
+    var bEd = el('button', 'btn-o btn-sm', '✏️'); bEd.type = 'button'; bEd.onclick = function() { editScheduleItem(s); };
+    var bDel = el('button', 'btn-d btn-sm', '🗑'); bDel.type = 'button'; bDel.onclick = function() { deleteScheduleItem(s.classId); };
+    btns.appendChild(bEd); btns.appendChild(bDel);
+    top.appendChild(btns);
+
+    var sub = el('div', '', s.location + ' | ' + s.teacher);
+    sub.style.fontSize = '14px'; sub.style.color = 'var(--m)';
+    c.appendChild(top); c.appendChild(sub);
+
+    var targetLessonDate = s.date || (item.sortDate !== '9999-12-31' ? item.sortDate : toYMD(new Date()));
+    c.appendChild(buildAttendeesNode(s.classId, targetLessonDate, true));
+    sBox.appendChild(c);
+  });
+};
 </script>
 </body>
 </html>
