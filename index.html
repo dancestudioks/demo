@@ -2525,6 +2525,77 @@ renderAdmin = function() {
     sBox.appendChild(c);
   });
 };
+function getRuDayShortFromYMD(ymdStr) {
+  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var s = String(ymdStr || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  var p = s.split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return isNaN(d.getTime()) ? '' : daysMap[d.getDay()];
+}
+
+var origRenderAdminPlannedClean = renderAdmin;
+renderAdmin = function() {
+  origRenderAdminPlannedClean();
+
+  var pBox = document.getElementById('admPlannedVisits');
+  if (!pBox) return;
+
+  var planned = (state.visits || []).filter(function(v) { return v.status === 'booked'; });
+  if (!planned.length) return;
+
+  pBox.innerHTML = '';
+  planned.forEach(function(v) {
+    var c = el('div', 'card');
+    var top = el('div');
+    top.appendChild(makeClientLink(v.clientName || v.phone, v.phone));
+    c.appendChild(top);
+
+    var dayShort = v.day || getRuDayShortFromYMD(v.date);
+    var datePart = (dayShort ? (dayShort + ' ') : '') + fmtDate(v.date) + (v.time ? (' ' + v.time) : '');
+    var info = el('div', '', v.title + ' • ' + datePart + ' (' + v.location + ')');
+    info.style.fontSize = '14px';
+    info.style.color = 'var(--m)';
+    info.style.margin = '4px 0';
+    c.appendChild(info);
+
+    var row = el('div', 'row');
+    var bOk = el('button', 'btn-s btn-sm', 'Пришел (списать)');
+    bOk.type = 'button';
+    bOk.onclick = function() {
+      api({
+        action: 'confirm_visit',
+        visitId: v.visitId,
+        classId: v.classId,
+        phone: v.phone,
+        clientName: v.clientName,
+        date: v.date,
+        time: v.time || '',
+        day: dayShort || '',
+        title: v.title,
+        teacher: v.teacher,
+        location: v.location
+      }, function() {
+        alert('Посещение подтверждено!');
+        refreshAppData();
+      });
+    };
+
+    var bNo = el('button', 'btn-d btn-sm', 'Не явился');
+    bNo.type = 'button';
+    bNo.onclick = function() {
+      api({ action: 'admin_cancel_visit', visitId: v.visitId }, function() {
+        alert('Запись отменена (без списания).');
+        refreshAppData();
+      });
+    };
+
+    row.appendChild(bOk);
+    row.appendChild(bNo);
+    c.appendChild(row);
+    pBox.appendChild(c);
+  });
+};
 </script>
 </body>
 </html>
