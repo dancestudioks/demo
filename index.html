@@ -124,7 +124,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="alert">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbweBPKYOhbRGcM5sUs3RjF51gjDqF0wegUWWTvaLdRYyPVbCL8PIvkQjsWV_2ZEarbrBQ/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbzLHSR5GlW2bDBT5oUxPtjgLSdcNQkn9po9LXbVsLTvSe4WoFxeCyYVh4htV7GkUNudwg/exec">
 
   <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
   <div id="authScreen" class="card">
@@ -438,7 +438,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 </nav>
 <button type="button" id="scrollTopBtn" class="scroll-top-btn hidden" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
-var STUDIO_GAS_URL = 'https://script.google.com/macros/s/AKfycbweBPKYOhbRGcM5sUs3RjF51gjDqF0wegUWWTvaLdRYyPVbCL8PIvkQjsWV_2ZEarbrBQ/exec';
+var STUDIO_GAS_URL = 'https://script.google.com/macros/s/AKfycbzLHSR5GlW2bDBT5oUxPtjgLSdcNQkn9po9LXbVsLTvSe4WoFxeCyYVh4htV7GkUNudwg/exec';
 
 window.alert = function(msg) {
   if (!msg) return;
@@ -2595,6 +2595,140 @@ renderAdmin = function() {
     c.appendChild(row);
     pBox.appendChild(c);
   });
+};
+function renderSmart2300Banner() {
+  if (!state || !state.user) return;
+  var role = state.user.role;
+  var now = new Date();
+  var hour = now.getHours();
+  var nowMins = hour * 60 + now.getMinutes();
+
+  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var tomStart = new Date(todayStart);
+  tomStart.setDate(todayStart.getDate() + 1);
+
+  var todayYMD = toYMD(todayStart);
+  var tomYMD = toYMD(tomStart);
+  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var todayShort = daysMap[todayStart.getDay()];
+  var tomShort = daysMap[tomStart.getDay()];
+
+  // С 23:00 показываем занятия на ЗАВТРА, до 23:00 — сегодняшние ещё не прошедшие занятия
+  var targetYMD = (hour >= 23) ? tomYMD : todayYMD;
+  var targetShort = (hour >= 23) ? tomShort : todayShort;
+  var dayWord = (hour >= 23) ? ('ЗАВТРА (' + targetShort + ' ' + fmtDate(targetYMD) + ')') : ('СЕГОДНЯ (' + targetShort + ' ' + fmtDate(targetYMD) + ')');
+
+  var allLessons = [];
+  (state.schedule || []).forEach(function(s) {
+    var match = (s.date && s.date === targetYMD) || (!s.date && s.day === targetShort);
+    if (!match) return;
+    if (targetYMD === todayYMD && s.time && s.time.indexOf(':') !== -1) {
+      var tp = s.time.split(':');
+      var mins = Number(tp[0]) * 60 + Number(tp[1] || 0);
+      if (mins < nowMins) return;
+    }
+    allLessons.push({
+      type: 'group',
+      classId: s.classId,
+      time: s.time || '',
+      title: s.title || '',
+      teacher: s.teacher || '',
+      location: s.location || ''
+    });
+  });
+
+  (state.individual || []).forEach(function(ind) {
+    if (ind.status !== 'confirmed' || ind.date !== targetYMD) return;
+    if (targetYMD === todayYMD && ind.time && ind.time.indexOf(':') !== -1) {
+      var tp = ind.time.split(':');
+      var mins = Number(tp[0]) * 60 + Number(tp[1] || 0);
+      if (mins < nowMins) return;
+    }
+    allLessons.push({
+      type: 'ind',
+      phone: ind.phone || '',
+      time: ind.time || '',
+      title: 'Индив: ' + (ind.style || ''),
+      teacher: ind.teacher || '',
+      location: ind.location || ''
+    });
+  });
+
+  allLessons.sort(function(a, b) {
+    return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
+  });
+
+  // 1. Для АДМИНИСТРАТОРА — обновляем блок #admAlertsBox
+  if (role === 'admin') {
+    var box = document.getElementById('admAlertsBox');
+    if (!box) return;
+    // Удаляем старые 2-часовые плашки уроков, оставляя предупреждения об истекающих абонементах
+    Array.from(box.children).forEach(function(ch) {
+      if (ch.textContent && (ch.textContent.indexOf('Скоро урок') !== -1 || ch.textContent.indexOf('Занятия на ') !== -1)) {
+        ch.remove();
+      }
+    });
+    if (allLessons.length > 0) {
+      var lines = allLessons.map(function(l) {
+        return '• ' + l.time + ' — ' + l.title + ' (' + l.location + ', ' + l.teacher + ')';
+      });
+      var card = el('div', 'alert-box');
+      card.innerHTML = '<strong>📅 Занятия на ' + dayWord + ':</strong><br>' + lines.join('<br>');
+      box.appendChild(card);
+    }
+    return;
+  }
+
+  // 2. Для ПРЕПОДАВАТЕЛЯ и УЧЕНИКА — баннер вверху рабочей области
+  var oldBanner = document.getElementById('smartRoleBanner');
+  if (oldBanner) oldBanner.remove();
+
+  var myItems = [];
+  if (role === 'teacher') {
+    var myName = normStr(state.user.name);
+    allLessons.forEach(function(l) {
+      var tName = normStr(l.teacher);
+      if (tName && (myName.indexOf(tName) !== -1 || tName.indexOf(myName) !== -1)) {
+        myItems.push('• ' + l.time + ' — ' + l.title + ' (' + l.location + ')');
+      }
+    });
+    // Если у учителя нет ни урока, ни индива — ничего не показываем
+    if (!myItems.length) return;
+  } else if (role === 'client') {
+    var myPhone = String(state.user.phone || '');
+    (state.visits || []).forEach(function(v) {
+      if (String(v.phone) === myPhone && v.status === 'booked' && v.date === targetYMD) {
+        if (targetYMD === todayYMD && v.time && v.time.indexOf(':') !== -1) {
+          var tp = v.time.split(':');
+          if (Number(tp[0]) * 60 + Number(tp[1] || 0) < nowMins) return;
+        }
+        myItems.push('• ' + (v.time || '') + ' — ' + v.title + ' (' + v.location + ')');
+      }
+    });
+    allLessons.forEach(function(l) {
+      if (l.type === 'ind' && String(l.phone) === myPhone) {
+        myItems.push('• ' + l.time + ' — ' + l.title + ' (' + l.location + ')');
+      }
+    });
+    if (!myItems.length) return;
+  }
+
+  var host = document.getElementById(role === 'teacher' ? 'teacherView' : 'clientView');
+  if (!host) return;
+  var banner = el('div', 'alert-box');
+  banner.id = 'smartRoleBanner';
+  banner.style.marginBottom = '12px';
+  var title = role === 'teacher'
+    ? ('💃 Ваши занятия на ' + dayWord + ':')
+    : ('🔥 Вы записаны на занятия ' + dayWord + ':');
+  banner.innerHTML = '<strong>' + title + '</strong><br>' + myItems.join('<br>');
+  host.insertBefore(banner, host.firstChild);
+}
+
+var origRenderApp2300 = renderApp;
+renderApp = function() {
+  origRenderApp2300();
+  renderSmart2300Banner();
 };
 </script>
 </body>
