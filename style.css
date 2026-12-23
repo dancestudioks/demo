@@ -6,7 +6,7 @@
   --p: #fde047;
   --p-dark: #fde047;
   --p-soft: rgba(255, 255, 255, 0.16);
-  --border: rgba(255, 255, 255, 0.24);
+  --border: rgba(255, 255, 255, 0.28);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -25,6 +25,10 @@ body {
   justify-content: center;
   padding: 6px;
 }
+@keyframes sheetFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .sheet,
 .sheet-cover {
   width: 100%;
@@ -40,6 +44,7 @@ body {
   justify-content: space-between;
   gap: 14px;
   overflow-x: hidden;
+  animation: sheetFade 0.25s ease-out;
 }
 .topbar {
   display: flex;
@@ -76,7 +81,11 @@ body {
   border-radius: 9px;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.14);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.menu a:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 .menu a.active {
   background: #fde047;
@@ -89,6 +98,10 @@ body {
   color: #fde047;
   border-radius: 8px;
   padding: 8px 10px;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.18);
+}
+table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .tag {
@@ -96,7 +109,7 @@ body {
   width: fit-content;
   max-width: 100%;
   background: var(--p-soft);
-  color: #fde047;
+  color: #fef08a;
   font-size: 12.5px;
   font-weight: 700;
   padding: 4px 11px;
@@ -109,7 +122,7 @@ h1 {
   font-weight: 800;
   margin-bottom: 8px;
   color: #ffffff;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .lead {
   font-size: 15px;
@@ -133,7 +146,14 @@ h1 {
   border-radius: 14px;
   padding: 14px;
   color: #ffffff;
-  overflow-wrap: anywhere;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow-wrap: break-word;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 .card h2 {
   font-size: 16.5px;
@@ -161,7 +181,9 @@ h1 {
   font-size: 13.8px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.92);
-  overflow-wrap: anywhere;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow-wrap: break-word;
 }
 .list strong { color: #fde047; }
 
@@ -189,12 +211,14 @@ h1 {
   width: 100%;
   max-width: 100%;
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: 16px;
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   overflow: hidden;
 }
 .trial {
@@ -223,6 +247,14 @@ h1 {
   cursor: pointer;
   overflow: hidden;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.phone-img-slot:hover,
+.phone-img-slot:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 .phone-img-slot img {
   display: block;
@@ -255,6 +287,11 @@ h1 {
   background: #fde047;
   color: #1e1b4b;
   max-width: 100%;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.pager a:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
 }
 
 .msg-backdrop {
@@ -293,7 +330,10 @@ h1 {
   border-radius: 12px;
   border: none;
   cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
+.msg-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+.msg-btn:active { transform: translateY(0); }
 .msg-tg { background: #0284c7; color: #fff; }
 .msg-max { background: #6d28d9; color: #fff; }
 .msg-close { background: #e2e8f0; color: #334155; }

@@ -99,7 +99,7 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(decodeIntl()).catch(function() {});
       }
-      window.open('https://max.ru/u/f9LHodD0cOIO_KRL_0mUzSTG9dWNKI6-RHh6lwUhS_OuvBnhJIsTa7mdNZI', '_blank', 'noopener,noreferrer');
+      window.open('https://' + 'max.ru/u/f9LHodD0cO7O_KRL_OmUzSTG9dWNKI6-RHh6lwUhS_OuvBnhJISta7mdNZI', '_blank', 'noopener,noreferrer');
       closeModal();
     });
     dialog.appendChild(maxBtn);
@@ -114,6 +114,11 @@
     backdrop.appendChild(dialog);
     document.body.appendChild(backdrop);
 
+    function openModal() {
+      backdrop.classList.add('open');
+      tgBtn.focus();
+    }
+
     function closeModal() {
       backdrop.classList.remove('open');
     }
@@ -124,15 +129,25 @@
       if (!trigger) return;
       e.preventDefault();
       e.stopPropagation();
-      backdrop.classList.add('open');
+      openModal();
     }, true);
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        var active = document.activeElement;
+        if (active && active.classList && active.classList.contains('phone-img-slot')) {
+          e.preventDefault();
+          openModal();
+        }
+      }
+    });
 
     backdrop.addEventListener('click', function(e) {
       if (e.target === backdrop) closeModal();
-    });
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeModal();
     });
   }
 
