@@ -19,6 +19,11 @@
   function makePhoneImage(labelText, color, fontSize) {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      var fallback = document.createElement('span');
+      fallback.textContent = 'Нажмите, чтобы выбрать мессенджер';
+      return fallback;
+    }
     var font = '900 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
     ctx.font = font;
     var metrics = ctx.measureText(labelText);
@@ -35,7 +40,7 @@
 
     var img = document.createElement('img');
     img.src = canvas.toDataURL('image/png');
-    img.alt = 'Контакт для связи';
+    img.alt = 'Нажмите, чтобы выбрать мессенджер';
     img.style.maxWidth = '100%';
     img.style.width = w + 'px';
     img.style.height = 'auto';
@@ -48,6 +53,8 @@
     var text = '📞 ' + decodeDisplay() + ' • Telegram / MAX';
     for (var i = 0; i < slots.length; i++) {
       var slot = slots[i];
+      if (!slot.hasAttribute('role')) slot.setAttribute('role', 'button');
+      if (!slot.hasAttribute('tabindex')) slot.setAttribute('tabindex', '0');
       if (slot.getAttribute('data-rendered') === '1') continue;
       slot.setAttribute('data-rendered', '1');
       slot.innerHTML = '';
@@ -59,9 +66,12 @@
     renderPhoneSlots();
     if (document.getElementById('rushMsgBackdrop')) return;
 
+    var lastTrigger = null;
+
     var backdrop = document.createElement('div');
     backdrop.id = 'rushMsgBackdrop';
     backdrop.className = 'msg-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
 
     var dialog = document.createElement('div');
     dialog.className = 'msg-dialog';
@@ -114,13 +124,22 @@
     backdrop.appendChild(dialog);
     document.body.appendChild(backdrop);
 
-    function openModal() {
+    function openModal(triggerEl) {
+      lastTrigger = triggerEl || document.activeElement;
       backdrop.classList.add('open');
-      tgBtn.focus();
+      backdrop.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(function() {
+        tgBtn.focus();
+      });
     }
 
     function closeModal() {
+      if (!backdrop.classList.contains('open')) return;
       backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
     }
 
     document.addEventListener('click', function(e) {
@@ -129,11 +148,11 @@
       if (!trigger) return;
       e.preventDefault();
       e.stopPropagation();
-      openModal();
+      openModal(trigger);
     }, true);
 
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && backdrop.classList.contains('open')) {
         closeModal();
         return;
       }
@@ -141,7 +160,7 @@
         var active = document.activeElement;
         if (active && active.classList && active.classList.contains('phone-img-slot')) {
           e.preventDefault();
-          openModal();
+          openModal(active);
         }
       }
     });
