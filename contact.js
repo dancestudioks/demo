@@ -19,29 +19,27 @@
   function makePhoneImage(labelText, color, fontSize) {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d');
-    var font = '800 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+    var font = '900 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
     ctx.font = font;
     var metrics = ctx.measureText(labelText);
     var dpr = Math.min(window.devicePixelRatio || 2, 3);
-    var w = Math.ceil(metrics.width) + 8;
-    var h = Math.ceil(fontSize * 1.4);
+    var w = Math.ceil(metrics.width) + 12;
+    var h = Math.ceil(fontSize * 1.45);
     canvas.width = w * dpr;
     canvas.height = h * dpr;
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
     ctx.scale(dpr, dpr);
     ctx.font = font;
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
-    ctx.fillText(labelText, 4, h / 2);
+    ctx.fillText(labelText, 6, h / 2);
 
     var img = document.createElement('img');
     img.src = canvas.toDataURL('image/png');
     img.alt = 'Контакт для связи';
+    img.style.maxWidth = '100%';
     img.style.width = w + 'px';
-    img.style.height = h + 'px';
-    img.style.display = 'inline-block';
-    img.style.verticalAlign = 'middle';
+    img.style.height = 'auto';
+    img.style.display = 'block';
     return img;
   }
 
@@ -53,7 +51,7 @@
       if (slot.getAttribute('data-rendered') === '1') continue;
       slot.setAttribute('data-rendered', '1');
       slot.innerHTML = '';
-      slot.appendChild(makePhoneImage(text, '#ffffff', 19));
+      slot.appendChild(makePhoneImage(text, '#1e1b4b', 25));
     }
   }
 
@@ -76,7 +74,7 @@
     dialog.appendChild(title);
 
     var imgWrap = document.createElement('div');
-    imgWrap.appendChild(makePhoneImage(decodeDisplay(), '#0f172a', 20));
+    imgWrap.appendChild(makePhoneImage(decodeDisplay(), '#1e1b4b', 24));
     dialog.appendChild(imgWrap);
 
     var desc = document.createElement('p');
@@ -88,7 +86,7 @@
     tgBtn.className = 'msg-btn msg-tg';
     tgBtn.textContent = 'Написать в Telegram';
     tgBtn.addEventListener('click', function() {
-    window.open('https://' + 't.me/' + decodeIntl(), '_blank', 'noopener,noreferrer');
+      window.open('https://' + 't.me/' + decodeIntl(), '_blank', 'noopener,noreferrer');
       closeModal();
     });
     dialog.appendChild(tgBtn);
