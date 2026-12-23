@@ -41,7 +41,7 @@ body {
 .topbar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   flex-wrap: wrap;
   padding-bottom: 12px;
@@ -53,14 +53,15 @@ body {
   font-size: 16px;
   color: var(--p-dark);
   text-decoration: none;
+  padding-top: 6px;
 }
 .sheet-cover .brand { color: #fff; }
-.menu { display: flex; gap: 8px; flex-wrap: wrap; }
+.menu { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
 .menu a {
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
-  padding: 6px 11px;
+  padding: 8px 14px;
   border-radius: 999px;
   color: var(--muted);
   background: #e2e8f0;
@@ -68,6 +69,39 @@ body {
 .menu a.active { background: var(--p); color: #fff; }
 .sheet-cover .menu a { background: rgba(255, 255, 255, 0.14); color: #fff; }
 .sheet-cover .menu a.active { background: #fde047; color: #1e1b4b; }
+
+.menu-group {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.submenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 4px;
+}
+.submenu a,
+.sheet-cover .submenu a {
+  font-size: 12px;
+  padding: 4px 9px;
+  background: #fde68a;
+  color: #451a03;
+  border: 1px solid #f59e0b;
+}
+.submenu a.sub-active,
+.sheet-cover .submenu a.sub-active {
+  background: #f59e0b;
+  color: #ffffff;
+}
+.our-col {
+  background: #ede9fe;
+  color: #4c1d95;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
 
 .tag {
   display: inline-block;
@@ -188,6 +222,19 @@ h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.18; font-weight: 800; m
     min-height: min(690px, calc(100dvh - 32px));
     border-radius: 22px;
     padding: 26px 36px;
+  }
+  .submenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 40;
+    width: max-content;
+    max-width: 360px;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
   }
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
   .grid-2 { grid-template-columns: repeat(2, 1fr); }
