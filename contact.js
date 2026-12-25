@@ -1,4 +1,4 @@
-﻿(function() {
+(function() {
   var CODE = new Array(
     59, 35, 60, 51, 56, 35, 53, 51, 58, 48, 58, 54, 48, 52, 55
   );
@@ -21,9 +21,11 @@
     var ctx = canvas.getContext('2d');
     if (!ctx) {
       var fallback = document.createElement('span');
+      fallback.className = 'phone';
       fallback.textContent = 'Нажмите, чтобы выбрать мессенджер';
       return fallback;
     }
+    try {
     var font = '900 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
     ctx.font = font;
     var metrics = ctx.measureText(labelText);
@@ -46,6 +48,12 @@
     img.style.height = 'auto';
     img.style.display = 'block';
     return img;
+    } catch (err) {
+      var fallback2 = document.createElement('span');
+      fallback2.className = 'phone';
+      fallback2.textContent = labelText;
+      return fallback2;
+    }
   }
 
   function renderPhoneSlots() {
@@ -64,12 +72,12 @@
 
   function initContactModal() {
     renderPhoneSlots();
-    if (document.getElementById('rushMsgBackdrop')) return;
+    if (document.getElementById('msgBackdrop')) return;
 
     var lastTrigger = null;
 
     var backdrop = document.createElement('div');
-    backdrop.id = 'rushMsgBackdrop';
+    backdrop.id = 'msgBackdrop';
     backdrop.className = 'msg-backdrop';
     backdrop.setAttribute('aria-hidden', 'true');
 
